@@ -29,7 +29,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&family=Tajawal:wght@500;700;800;900&display=swap" rel="stylesheet">
   <script>document.documentElement.classList.add("js");</script>
-  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/styles.css?v=cutout1">
 </head>
 <body>
   <a class="skip" href="#main">تخطَّ إلى المحتوى</a>
@@ -141,13 +141,20 @@
 
       <div class="app-frame">
         <!-- بطاقة الأستاذ المميزة -->
-        <article class="feature-card">
+        <article class="feature-card feature-cutout">
           <div class="feature-media">
-            <span class="feature-glow" aria-hidden="true"></span>
-            <picture>
-              <source srcset="assets/portrait-hero.webp" type="image/webp">
-              <img class="feature-photo" src="assets/portrait-hero.jpg" width="1032" height="1400" alt="صورة شهاب الدين البشرى محمد الحسن">
-            </picture>
+            <div class="feature-stage">
+              <span class="feature-glow" aria-hidden="true"></span>
+              <span class="feature-orbit" aria-hidden="true"></span>
+              <span class="feature-moon" aria-hidden="true"></span>
+              <span class="feature-math feature-math-main" aria-hidden="true">π</span>
+              <span class="feature-math feature-math-small" aria-hidden="true">∑</span>
+              <span class="feature-spark" aria-hidden="true">✦</span>
+              <picture>
+                <source srcset="assets/portrait-cutout.webp" type="image/webp">
+                <img class="feature-photo" src="assets/portrait-cutout.png" width="900" height="1665" alt="صورة شهاب الدين البشرى محمد الحسن" loading="eager" fetchpriority="high" decoding="async">
+              </picture>
+            </div>
             <span class="feature-chip">مدارس الملك فهد للبنات</span>
           </div>
           <div class="feature-body">
