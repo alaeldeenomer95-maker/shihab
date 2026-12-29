@@ -472,7 +472,7 @@
   <header>
     <div class="teacher-badge">إعداد وتصميم: الأستاذ شهاب الدين البشرى عمر</div>
     <h1>اختبار تفاعلي: الدوال والنهايات</h1>
-    <p>الرياضيات المتخصصة — حسب المنهج السوداني (الباب الثاني • ٢٠ سؤالاً مع تصحيح فوري)</p>
+    <p>الرياضيات المتخصصة — حسب المنهج السوداني (الباب الأول • ٢٠ سؤالاً مع تصحيح فوري)</p>
   </header>
 
   <div class="container">
@@ -556,7 +556,7 @@
 
   <script>
     const TEACHER_WHATSAPP_NUMBER = "249123458457";
-    const NEXT_EXAM_URL = "";
+    const NEXT_EXAM_URL = "bab2-combinatorics.html";
 
     let soundEnabled = true;
     let audioCtx = null;
@@ -941,7 +941,7 @@
 
       const waText =
         `السلام عليكم أستاذ شهاب الدين البشرى\n` +
-        `نتيجة اختبار: الدوال والنهايات (الباب الثاني)\n` +
+        `نتيجة اختبار: الدوال والنهايات (الباب الأول)\n` +
         `👤 اسم الطالب: ${studentName}\n` +
         `📱 رقم الواتساب: ${studentPhone}\n` +
         `🎯 الدرجة: ${toArabicDigits(score)} / ٢٠ (${toArabicDigits(pct)}٪)\n` +
@@ -966,6 +966,7 @@
     }
 
     function resetQuiz() {
+      savedOnce = false;
       renderQuiz();
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
