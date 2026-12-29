@@ -60,6 +60,10 @@
     }
   }
 
+  function scrollToLessons() {
+    document.getElementById("lessons").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
   lessons.forEach(function (lesson, index) {
     const btn = document.createElement("button");
     btn.type = "button";
@@ -75,7 +79,7 @@
     btn.querySelector(".lesson-time").textContent = lesson.duration + " — " + lesson.year;
     btn.addEventListener("click", function () {
       select(lesson);
-      document.getElementById("lessons").scrollIntoView({ behavior: "smooth", block: "start" });
+      scrollToLessons();
     });
     playlist.appendChild(btn);
   });
@@ -98,8 +102,120 @@
     });
   });
 
+  buildLessonCards();
+  setupFilters();
+  setupDock();
   revealOnScroll();
-  drawBoard();
+
+  /* بطاقات الحصص داخل لوحة الاختبارات والحصص */
+  function buildLessonCards() {
+    const grid = document.getElementById("lib-grid");
+    if (!grid) return;
+    lessons.forEach(function (lesson) {
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "lib-card lib-lesson";
+      card.dataset.cat = "lessons";
+      card.dataset.id = lesson.id;
+      card.innerHTML =
+        '<span class="lib-badge badge-lesson" aria-hidden="true"><img alt="" loading="lazy"><span class="play-dot"></span></span>' +
+        '<span class="lib-tag">حصة مسجّلة</span>' +
+        '<strong class="lib-title"></strong>' +
+        '<span class="lib-sub"></span>' +
+        '<span class="lib-go">شاهد الحصة ▶</span>';
+      card.querySelector("img").src = thumb(lesson.id);
+      card.querySelector(".lib-title").textContent = lesson.title;
+      card.querySelector(".lib-sub").innerHTML = "<bdi dir=\"ltr\"></bdi>";
+      card.querySelector(".lib-sub bdi").textContent = lesson.duration + " — " + lesson.year;
+      card.setAttribute("aria-label", "شاهد حصة " + lesson.title);
+      card.addEventListener("click", function () {
+        select(lesson);
+        scrollToLessons();
+      });
+      grid.appendChild(card);
+    });
+  }
+
+  /* تصفية البطاقات */
+  function setupFilters() {
+    const chips = Array.prototype.slice.call(document.querySelectorAll(".chip[data-filter]"));
+    const cards = Array.prototype.slice.call(document.querySelectorAll("#lib-grid .lib-card"));
+    const empty = document.getElementById("lib-empty");
+    const count = document.getElementById("lib-count");
+    if (!chips.length) return;
+
+    function apply(filter) {
+      let shown = 0;
+      cards.forEach(function (card) {
+        const ok = filter === "all" || card.dataset.cat === filter;
+        card.hidden = !ok;
+        if (ok) shown += 1;
+      });
+      chips.forEach(function (chip) {
+        const on = chip.dataset.filter === filter;
+        chip.classList.toggle("is-active", on);
+        chip.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+      if (empty) empty.hidden = shown !== 0;
+      if (count) count.textContent = shown + (shown === 1 ? " عنصر" : shown === 2 ? " عنصران" : shown <= 10 ? " عناصر" : " عنصراً");
+    }
+
+    chips.forEach(function (chip) {
+      chip.addEventListener("click", function () { apply(chip.dataset.filter); });
+    });
+    apply("all");
+  }
+
+  /* تمييز التبويب النشط في الشريط السفلي */
+  function setupDock() {
+    const links = Array.prototype.slice.call(document.querySelectorAll(".dock a[data-nav]"));
+    if (!links.length) return;
+    const map = {
+      hero: ["hero"],
+      library: ["library", "exams"],
+      lessons: ["lessons"],
+      contact: ["contact"]
+    };
+    function setActive(key) {
+      links.forEach(function (a) {
+        const on = a.dataset.nav === key;
+        a.classList.toggle("is-active", on);
+        if (on) a.setAttribute("aria-current", "true");
+        else a.removeAttribute("aria-current");
+      });
+    }
+    function update() {
+      const y = window.scrollY + window.innerHeight * 0.35;
+      let key = "hero";
+      const order = [
+        ["hero", "hero"],
+        ["library", "library"],
+        ["exams", "library"],
+        ["lessons", "lessons"],
+        ["about", "lessons"],
+        ["path", "lessons"],
+        ["schools", "lessons"],
+        ["certificates", "lessons"],
+        ["contact", "contact"]
+      ];
+      order.forEach(function (pair) {
+        const el = document.getElementById(pair[0]);
+        if (el && el.offsetTop <= y) key = pair[1];
+      });
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) key = "contact";
+      setActive(key);
+    }
+    let ticking = false;
+    window.addEventListener("scroll", function () {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(function () { update(); ticking = false; });
+    }, { passive: true });
+    links.forEach(function (a) {
+      a.addEventListener("click", function () { setActive(a.dataset.nav); });
+    });
+    update();
+  }
 })();
 
 function revealOnScroll() {
@@ -117,91 +233,4 @@ function revealOnScroll() {
     });
   }, { threshold: 0.01, rootMargin: "0px 0px 18% 0px" });
   nodes.forEach(function (node) { observer.observe(node); });
-}
-
-function drawBoard() {
-  const canvas = document.getElementById("board");
-  if (!canvas) return;
-  const ctx = canvas.getContext("2d");
-  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const symbols = ["π", "∑", "∫", "√", "Δ", "θ", "∞", "λ", "ƒ", "∂"];
-  let width = 0;
-  let height = 0;
-  let t = 0;
-  let raf = 0;
-
-  function resize() {
-    const rect = canvas.parentElement.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    width = rect.width;
-    height = rect.height;
-    canvas.width = Math.floor(width * dpr);
-    canvas.height = Math.floor(height * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  }
-
-  function frame() {
-    ctx.clearRect(0, 0, width, height);
-    ctx.strokeStyle = "rgba(198, 161, 90, 0.07)";
-    ctx.lineWidth = 1;
-    const gap = 32;
-    for (let x = 0; x < width; x += gap) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, height);
-      ctx.stroke();
-    }
-    for (let y = 0; y < height; y += gap) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(width, y);
-      ctx.stroke();
-    }
-
-    const cx = width * 0.22;
-    const cy = height * 0.34;
-    const radius = Math.min(width, height) * 0.18;
-    ctx.strokeStyle = "rgba(231, 211, 161, 0.28)";
-    ctx.beginPath();
-    ctx.arc(cx, cy, radius, -Math.PI / 2, -Math.PI / 2 + (reduce ? Math.PI * 1.4 : (t * 0.012) % (Math.PI * 2)));
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(cx, cy);
-    const ang = reduce ? 0.8 : t * 0.012;
-    ctx.lineTo(cx + Math.cos(ang) * radius, cy + Math.sin(ang) * radius);
-    ctx.stroke();
-
-    ctx.strokeStyle = "rgba(125, 156, 214, 0.32)";
-    ctx.beginPath();
-    for (let x = 0; x <= width; x += 6) {
-      const y = height * 0.82 + Math.sin(x * 0.018 + (reduce ? 0 : t * 0.02)) * 14;
-      if (x === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    }
-    ctx.stroke();
-
-    ctx.fillStyle = "rgba(244, 240, 230, 0.16)";
-    ctx.font = "22px Georgia, serif";
-    symbols.forEach(function (symbol, i) {
-      const x = ((i * 97) % Math.max(width - 30, 1)) + 8;
-      const y = 40 + ((i * 73) % Math.max(height - 80, 1)) + (reduce ? 0 : Math.sin(t * 0.01 + i) * 8);
-      ctx.fillText(symbol, x, y);
-    });
-
-    if (!reduce) {
-      t += 1;
-      raf = requestAnimationFrame(frame);
-    }
-  }
-
-  resize();
-  frame();
-  window.addEventListener("resize", function () {
-    resize();
-    if (reduce) frame();
-  });
-  document.addEventListener("visibilitychange", function () {
-    if (document.hidden) cancelAnimationFrame(raf);
-    else if (!reduce) frame();
-  });
 }
