@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>اختبار تفاعلي: الدوال والنهايات - أ. شهاب الدين البشرى</title>
+  <link rel="icon" href="../favicon.png" type="image/png" />
   <style>
     :root {
       --primary: #0f3d5e;
@@ -29,6 +30,13 @@
     }
 
     * { box-sizing: border-box; }
+
+    /* منع التمرير الأفقي على الجوال: الصيغ العريضة تلتف أو تُمرَّر داخل إطارها */
+    .math { white-space: normal; flex-wrap: wrap; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .q-text, .feedback, .option-btn, .student-summary { max-width: 100%; overflow-wrap: anywhere; }
+    .option-btn > span { min-width: 0; max-width: 100%; }
+    .home-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; color: #ffffff; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.45); padding: 6px 16px; border-radius: 999px; text-decoration: none; font-weight: 700; font-size: .95rem; }
+    .home-link:hover { background: rgba(255,255,255,.24); }
 
     body {
       margin: 0;
@@ -296,7 +304,7 @@
     }
 
     .lim .top { font-size: 1em; font-weight: 800; }
-    .lim .bot { font-size: 0.72em; color: #1e6091; margin-top: 1px; }
+    .lim .bot { font-size: 0.95em; color: #1e6091; margin-top: 1px; }
 
     .frac {
       display: inline-flex;
@@ -473,6 +481,7 @@
     <div class="teacher-badge">إعداد وتصميم: الأستاذ شهاب الدين البشرى عمر</div>
     <h1>اختبار تفاعلي: الدوال والنهايات</h1>
     <p>الرياضيات المتخصصة — حسب المنهج السوداني (الباب الأول • ٢٠ سؤالاً مع تصحيح فوري)</p>
+    <a class="home-link" href="../index.html">🏠 العودة للصفحة الرئيسية</a>
   </header>
 
   <div class="container">
@@ -514,9 +523,10 @@
     <div id="quiz-container"></div>
 
     <div class="actions">
+      <a class="btn-secondary" href="../index.html" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center">🏠 العودة للصفحة الرئيسية</a>
       <button class="btn-primary" onclick="showFinalResult()">عرض النتيجة النهائية</button>
       <button class="btn-secondary" onclick="resetQuiz()">إعادة الاختبار</button>
-      <a class="btn-next" href="#next-exam" onclick="return handleNextExam(event)">
+      <a class="btn-next" href="bab2-combinatorics.html" onclick="return handleNextExam(event)">
         <span>انتقل إلى الاختبار التالي</span>
         <span>⬅</span>
       </a>
@@ -536,7 +546,7 @@
           <span>إرسال النتيجة للأستاذ عبر واتساب</span>
           <span>📲</span>
         </a>
-        <a class="btn-next" href="#next-exam" onclick="return handleNextExam(event)">
+        <a class="btn-next" href="bab2-combinatorics.html" onclick="return handleNextExam(event)">
           <span>انتقل إلى الاختبار التالي</span>
           <span>⬅</span>
         </a>
@@ -909,17 +919,75 @@
     
     // حفظ النتيجة في داشبورد الأستاذ
     let savedOnce=false;
-    function saveToDashboard(studentName,studentPhone){
-      if(savedOnce) return; savedOnce=true;
-      fetch('https://azbkupqfcroupngrfbys.supabase.co/rest/v1/submissions',{method:'POST',headers:{apikey:'sb_publishable_YbqjD5PICFMaoQif3dZL3g_FXD7W53E',Authorization:'Bearer sb_publishable_YbqjD5PICFMaoQif3dZL3g_FXD7W53E','Content-Type':'application/json'},body:JSON.stringify({student_name:studentName,phone:studentPhone,exam:document.title.replace(/^اختبار تفاعلي:\s*/,'').replace(/\s*- أ\. شهاب.*$/,''),score:score,total:questions.length,answers:{wrong:wrongQuestions,answered:answered,school:document.getElementById('student-school').value,class_name:document.getElementById('student-class').value.trim()}})}).catch(()=>{});
+    let saving=false;
+    let pendingSave=null;
+    function escHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+    function normalizePhone(v){
+      return String(v||'')
+        .replace(/[٠-٩]/g,d=>String(d.charCodeAt(0)-0x0660))
+        .replace(/[۰-۹]/g,d=>String(d.charCodeAt(0)-0x06F0))
+        .replace(/[\s\-‐-―]/g,'')
+        .trim();
+    }
+    function getUnanswered(){
+      const list=[];
+      questions.forEach((_,i)=>{
+        const card=document.getElementById("card-"+i);
+        if(!card || (!card.classList.contains("answered-correct") && !card.classList.contains("answered-wrong"))) list.push(toArabicDigits(i+1));
+      });
+      return list;
+    }
+    function saveStatusEl(){
+      let el=document.getElementById("save-status");
+      if(!el){
+        el=document.createElement("div");
+        el.id="save-status";
+        el.setAttribute("role","status");
+        el.style.cssText="margin-top:14px;font-weight:700;text-align:center";
+        document.getElementById("result-box").appendChild(el);
+      }
+      return el;
+    }
+    function showSaveState(state){
+      const el=saveStatusEl();
+      el.innerHTML="";
+      if(state==="saving"){ el.style.color="var(--muted)"; el.textContent="جارٍ حفظ النتيجة..."; }
+      else if(state==="ok"){ el.style.color="var(--success)"; el.textContent="✅ تم حفظ نتيجتك"; }
+      else if(state==="fail"){
+        el.style.color="var(--danger)";
+        el.appendChild(document.createTextNode("تعذّر حفظ النتيجة، تأكد من الاتصال "));
+        const b=document.createElement("button");
+        b.type="button"; b.id="retry-save"; b.className="btn-secondary";
+        b.style.cssText="padding:6px 16px;margin:4px 8px;font-size:.95rem";
+        b.textContent="إعادة المحاولة";
+        b.onclick=()=>saveToDashboard();
+        el.appendChild(b);
+      }
+    }
+    async function saveToDashboard(payload){
+      if(payload) pendingSave=payload;
+      if(savedOnce || saving || !pendingSave) return;
+      saving=true;
+      showSaveState("saving");
+      try{
+        const res=await fetch('https://azbkupqfcroupngrfbys.supabase.co/rest/v1/submissions',{method:'POST',headers:{apikey:'sb_publishable_YbqjD5PICFMaoQif3dZL3g_FXD7W53E',Authorization:'Bearer sb_publishable_YbqjD5PICFMaoQif3dZL3g_FXD7W53E','Content-Type':'application/json'},body:JSON.stringify(pendingSave)});
+        if(res.ok){ savedOnce=true; showSaveState("ok"); }
+        else showSaveState("fail");
+      }catch(e){ showSaveState("fail"); }
+      finally{ saving=false; }
     }
 
     function showFinalResult() {
-      const studentName = document.getElementById("student-name").value.trim() || "غير مكتوب";
-      const studentPhone = document.getElementById("student-whatsapp").value.trim() || "غير مكتوب";
+      const nameInput = document.getElementById("student-name").value.trim();
+      if(!nameInput){alert("اكتب اسم الطالب أولاً (حقل إجباري)");document.getElementById("student-name").focus();return;}
+      const studentName = nameInput;
+      const normalizedPhone = normalizePhone(document.getElementById("student-whatsapp").value);
+      const studentPhone = normalizedPhone || "غير مكتوب";
       const studentSchool=document.getElementById("student-school").value; if(!studentSchool){alert("اختر المدرسة أولاً (حقل إجباري)");document.getElementById("student-school").focus();return;}
+      const unansweredQuestions = getUnanswered();
+      if(answered < questions.length && !confirm("لم تُجب على كل الأسئلة. هل تريد التسليم؟")) return;
       const pct = Math.round((score / questions.length) * 100);
-      saveToDashboard(studentName, studentPhone);
+      saveToDashboard({student_name:studentName,phone:normalizedPhone || null,exam:document.title.replace(/^اختبار تفاعلي:\s*/,'').replace(/\s*- أ\. شهاب.*$/,''),score:score,total:questions.length,answers:{wrong:wrongQuestions,unanswered:unansweredQuestions,answered:answered,school:studentSchool,class_name:document.getElementById('student-class').value.trim()}});
       const wrongList = wrongQuestions.length ? wrongQuestions.join("، ") : "لا توجد أخطاء!";
 
       let msg = "";
@@ -932,11 +1000,11 @@
       document.getElementById("result-msg").textContent = msg;
 
       document.getElementById("student-summary").innerHTML = `
-        <strong>👤 اسم الطالب:</strong> ${studentName}<br/>
-        <strong>📱 رقم الواتساب للتواصل:</strong> <span dir="ltr">${studentPhone}</span><br/>
+        <strong>👤 اسم الطالب:</strong> ${escHtml(studentName)}<br/>
+        <strong>📱 رقم الواتساب للتواصل:</strong> <span dir="ltr">${escHtml(studentPhone)}</span><br/>
         <strong>🎯 الدرجة النهائية:</strong> ${toArabicDigits(score)} من ٢٠ (${toArabicDigits(pct)}٪)<br/>
         <strong>📝 الأسئلة المُجابة:</strong> ${toArabicDigits(answered)} من ٢٠<br/>
-        <strong>⚠️ أرقام الأسئلة التي بها أخطاء:</strong> ${wrongList}
+        <strong>⚠️ أرقام الأسئلة التي بها أخطاء:</strong> ${wrongList}${unansweredQuestions.length ? `<br/><strong>❔ أسئلة لم يُجب عليها:</strong> ${unansweredQuestions.join("، ")}` : ""}
       `;
 
       const waText =
@@ -967,6 +1035,8 @@
 
     function resetQuiz() {
       savedOnce = false;
+      pendingSave = null;
+      const st = document.getElementById("save-status"); if (st) st.innerHTML = "";
       renderQuiz();
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
