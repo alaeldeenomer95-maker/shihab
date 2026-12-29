@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#171a42">
+  <title>سبورة شهاب — سبورة معلم الرياضيات</title>
+  <link rel="icon" href="favicon.png" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@700;800;900&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <link rel="stylesheet" href="css/board.css">
+</head>
+<body>
+
+  <!-- 1. Night-Theme Teacher Login Screen -->
+  <section id="auth-screen" class="auth-screen" aria-label="تسجيل دخول الأستاذ">
+    <form id="auth-form" class="auth-card">
+      <div class="auth-brand">
+        <span class="badge">للمعلم فقط</span>
+        <h1>سبورة <span>شهاب</span></h1>
+        <p class="muted">سجّل الدخول بنفس حساب لوحة التحكم لفتح السبورة التفاعلية</p>
+      </div>
+      <label>البريد الإلكتروني
+        <input id="auth-email" type="email" value="shehabomer63@gmail.com" dir="ltr" required autocomplete="username">
+      </label>
+      <label>كلمة المرور
+        <input id="auth-pass" type="password" placeholder="••••••••" required autocomplete="current-password">
+      </label>
+      <button type="submit" class="btn-gold btn-full">دخول إلى السبورة</button>
+      <p id="auth-msg" class="err-msg" role="alert"></p>
+      <div class="auth-links">
+        <a href="dashboard.html">📊 لوحة التحكم</a>
+        <a href="index.html">🏠 الصفحة الرئيسية</a>
+      </div>
+    </form>
+  </section>
+
+  <!-- 2. Fullscreen Whiteboard Workspace -->
+  <main id="board-app" class="board-app hidden">
+    <canvas id="board-canvas"></canvas>
+    <div id="instruments-layer"></div>
+
+    <!-- Minimal Floating Top Strip -->
+    <header class="top-strip">
+      <div class="strip-group">
+        <button id="lesson-title-btn" class="strip-btn strip-title" type="button" title="الدروس المحفوظة">درس جديد</button>
+        <button id="btn-prev-page" class="strip-btn" type="button" title="الصفحة السابقة">‹</button>
+        <span id="page-indicator" class="page-pill">1 / 1</span>
+        <button id="btn-next-page" class="strip-btn" type="button" title="الصفحة التالية">›</button>
+        <button id="btn-add-page" class="strip-btn" type="button" title="صفحة جديدة">+</button>
+        <button id="btn-del-page" class="strip-btn" type="button" title="حذف الصفحة الحالية">🗑</button>
+      </div>
+
+      <div class="strip-group">
+        <button id="btn-undo" class="strip-btn" type="button" title="تراجع (Ctrl+Z)" disabled>↶</button>
+        <button id="btn-redo" class="strip-btn" type="button" title="إعادة (Ctrl+Y)" disabled>↷</button>
+        <button id="btn-zoom-reset" class="strip-btn" type="button" title="إعادة ضبط التكبير">100٪</button>
+        <button id="btn-live" class="strip-btn" type="button" title="بث مباشر للطلاب">
+          <span id="live-badge" class="live-dot hidden"></span>
+          <span>بث</span>
+          <span id="top-live-count" class="muted" style="font-size:.75rem"></span>
+        </button>
+        <button id="btn-rec" class="strip-btn" type="button" title="تسجيل الدرس">⏺</button>
+      </div>
+    </header>
+
+    <!-- Selection Quick Actions -->
+    <div id="selection-bar" class="selection-bar hidden">
+      <span class="muted" style="align-self:center;font-size:.78rem">اسحب للتحريك</span>
+      <button id="btn-del-selected" class="btn-danger btn-sm" type="button">حذف المحدد</button>
+    </div>
+
+    <!-- Active Recording Bar -->
+    <div id="rec-bar" class="rec-bar hidden">
+      <span class="live-dot"></span>
+      <span id="rec-timer">00:00</span>
+      <button id="btn-rec-pause" type="button">⏸ إيقاف مؤقت</button>
+      <button id="btn-rec-stop" type="button">⏹ إنهاء وحفظ</button>
+    </div>
+
+    <!-- Popover: Color & Thickness -->
+    <div id="pop-style" class="popover hidden">
+      <div class="swatch-row">
+        <button type="button" class="color-swatch active" data-color="#ffffff" style="background:#ffffff" aria-label="أبيض"></button>
+        <button type="button" class="color-swatch" data-color="#f5c84c" style="background:#f5c84c" aria-label="ذهبي"></button>
+        <button type="button" class="color-swatch" data-color="#38bdf8" style="background:#38bdf8" aria-label="سماوي"></button>
+        <button type="button" class="color-swatch" data-color="#4ade80" style="background:#4ade80" aria-label="أخضر"></button>
+        <button type="button" class="color-swatch" data-color="#fb7185" style="background:#fb7185" aria-label="وردي"></button>
+        <button type="button" class="color-swatch" data-color="#c084fc" style="background:#c084fc" aria-label="بنفسجي"></button>
+        <button type="button" class="color-swatch" data-color="#fb923c" style="background:#fb923c" aria-label="برتقالي"></button>
+        <button type="button" class="color-swatch" data-color="#0f1430" style="background:#0f1430" aria-label="كحلي"></button>
+      </div>
+      <div class="slider-row">
+        <span>السُمك</span>
+        <input id="stroke-width" type="range" min="1.5" max="16" step="0.5" value="3.5">
+        <span id="stroke-width-val">3.5px</span>
+      </div>
+    </div>
+
+    <!-- Popover: Eraser Mode -->
+    <div id="pop-eraser" class="popover hidden">
+      <div style="display:flex;gap:8px">
+        <button type="button" class="chip-btn active" data-eraser-mode="stroke"><span>🧹</span><span>مسح عنصر</span></button>
+        <button type="button" class="chip-btn" data-eraser-mode="area"><span>◻</span><span>مسح جزئي</span></button>
+      </div>
+    </div>
+
+    <!-- Popover: Shapes -->
+    <div id="pop-shapes" class="popover hidden">
+      <div class="shape-grid">
+        <button type="button" class="chip-btn active" data-shape="line"><span>╱</span><span>خط</span></button>
+        <button type="button" class="chip-btn" data-shape="arrow"><span>↗</span><span>سهم</span></button>
+        <button type="button" class="chip-btn" data-shape="rect"><span>▭</span><span>مستطيل</span></button>
+        <button type="button" class="chip-btn" data-shape="circle"><span>◯</span><span>دائرة</span></button>
+        <button type="button" class="chip-btn" data-shape="tri_eq"><span>△</span><span>متساوي الأضلاع</span></button>
+        <button type="button" class="chip-btn" data-shape="tri_right"><span>⊿</span><span>قائم الزاوية</span></button>
+        <button type="button" class="chip-btn" data-shape="tri_iso"><span>▲</span><span>متساوي الساقين</span></button>
+        <button type="button" class="chip-btn" data-shape="polygon" data-sides="6"><span>⬡</span><span>سداسي</span></button>
+      </div>
+    </div>
+
+    <!-- ONE Compact Collapsible Bottom Dock -->
+    <div class="bottom-dock-wrap">
+      <nav id="bottom-dock" class="bottom-dock" aria-label="أدوات السبورة">
+        <button type="button" class="dock-btn" data-tool="select" title="تحديد وتحريك">
+          <svg viewBox="0 0 24 24"><path d="M5 3l14 9-6 1.5L10.5 20z"/></svg>
+          <span>تحديد</span>
+        </button>
+        <button type="button" class="dock-btn active" data-tool="pen" title="قلم">
+          <svg viewBox="0 0 24 24"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+          <span>قلم</span>
+        </button>
+        <button type="button" class="dock-btn" data-tool="smart" title="قلم ذكي يصوّب الأشكال">
+          <svg viewBox="0 0 24 24"><path d="M15 4l5 5L8 21H3v-5z"/><path d="M12 2v2M20 12h2M19 5l1.5-1.5"/></svg>
+          <span>ذكي</span>
+        </button>
+        <button type="button" class="dock-btn" data-tool="highlighter" title="تظليل">
+          <svg viewBox="0 0 24 24"><path d="M9 11l6-6 4 4-6 6-5 1zM4 20h16"/></svg>
+          <span>تظليل</span>
+        </button>
+        <button type="button" class="dock-btn" data-tool="eraser" title="ممحاة (اضغط مجدداً للنوع)">
+          <svg viewBox="0 0 24 24"><path d="M7 20h13M4 15l8-8a2 2 0 0 1 3 0l5 5a2 2 0 0 1 0 3l-5 5H9z"/></svg>
+          <span>ممحاة</span>
+        </button>
+        <button type="button" class="dock-btn" data-tool="shape" title="أشكال هندسية">
+          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1"/><circle cx="16.5" cy="16.5" r="4.5"/><path d="M17 3l4 7h-8z"/></svg>
+          <span>أشكال</span>
+        </button>
+        <button type="button" class="dock-btn" data-tool="text" title="إضافة نص">
+          <svg viewBox="0 0 24 24"><path d="M4 6h16M12 6v14M8 20h8"/></svg>
+          <span>نص</span>
+        </button>
+        <button id="btn-style" type="button" class="dock-btn" title="اللون والسُمك">
+          <span id="style-color-dot" class="color-dot"></span>
+          <span>اللون</span>
+        </button>
+        <button id="btn-more" type="button" class="dock-btn" title="أدوات الرياضيات والمزيد">
+          <svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="19" cy="12" r="1.5" fill="currentColor"/></svg>
+          <span>المزيد</span>
+        </button>
+      </nav>
+      <button id="btn-collapse-ui" class="dock-collapse-pill" type="button">⬇ طي</button>
+    </div>
+
+    <!-- "المزيد" Bottom Sheet -->
+    <div id="more-sheet" class="sheet-backdrop hidden">
+      <div class="sheet-panel">
+        <div class="sheet-head">
+          <h2>أدوات الرياضيات والمزيد</h2>
+          <button id="more-close" class="modal-close" type="button">✕</button>
+        </div>
+
+        <div class="sheet-sec-title">أدوات هندسية تفاعلية</div>
+        <div class="sheet-grid">
+          <button type="button" class="sheet-card" data-inst="ruler"><span class="ic">📏</span><span>مسطرة</span></button>
+          <button type="button" class="sheet-card" data-inst="protractor"><span class="ic">📐</span><span>منقلة</span></button>
+          <button type="button" class="sheet-card" data-inst="compass"><span class="ic">🧭</span><span>فرجار</span></button>
+        </div>
+
+        <div class="sheet-sec-title">الرياضيات والاختبارات</div>
+        <div class="sheet-grid">
+          <button id="act-plot" type="button" class="sheet-card"><span class="ic">📈</span><span>رسم الدوال</span></button>
+          <button id="act-eq" type="button" class="sheet-card"><span class="ic">∑</span><span>إدراج معادلة</span></button>
+          <button id="act-exams" type="button" class="sheet-card"><span class="ic">📝</span><span>أسئلة الاختبارات</span></button>
+        </div>
+
+        <div class="sheet-sec-title">خلفية السبورة</div>
+        <div class="sheet-grid">
+          <button type="button" class="sheet-card active" data-bg="dark"><span class="ic">🌌</span><span>سبورة ليلية</span></button>
+          <button type="button" class="sheet-card" data-bg="chalk"><span class="ic">🟩</span><span>سبورة خضراء</span></button>
+          <button type="button" class="sheet-card" data-bg="white"><span class="ic">⬜</span><span>ورق أبيض</span></button>
+          <button type="button" class="sheet-card" data-bg="grid"><span class="ic">⊞</span><span>ورق مربعات</span></button>
+          <button type="button" class="sheet-card" data-bg="axes"><span class="ic">✛</span><span>محاور إحداثية</span></button>
+        </div>
+
+        <div class="sheet-sec-title">الملفات والحفظ والتصدير</div>
+        <div class="sheet-grid">
+          <button id="act-lessons" type="button" class="sheet-card"><span class="ic">💾</span><span>الدروس المحفوظة</span></button>
+          <button id="act-img" type="button" class="sheet-card"><span class="ic">🖼️</span><span>إدراج صورة</span></button>
+          <button id="act-pdf-in" type="button" class="sheet-card"><span class="ic">📂</span><span>استيراد PDF</span></button>
+          <button id="act-pdf-out" type="button" class="sheet-card"><span class="ic">📑</span><span>تصدير PDF</span></button>
+          <button id="act-png" type="button" class="sheet-card"><span class="ic">📸</span><span>حفظ صورة PNG</span></button>
+          <button id="act-clear-page" type="button" class="sheet-card"><span class="ic">🧹</span><span>مسح الصفحة</span></button>
+        </div>
+
+        <div class="sheet-sec-title">التسجيل والبث والحساب</div>
+        <div class="sheet-grid">
+          <button id="act-live" type="button" class="sheet-card"><span class="ic">📡</span><span>بث مباشر</span></button>
+          <button id="act-rec" type="button" class="sheet-card"><span class="ic">🎥</span><span>تسجيل الدرس</span></button>
+          <a href="dashboard.html" class="sheet-card" style="text-decoration:none;color:inherit"><span class="ic">📊</span><span>لوحة التحكم</span></a>
+          <a href="index.html" class="sheet-card" style="text-decoration:none;color:inherit"><span class="ic">🏠</span><span>الرئيسية</span></a>
+          <button id="act-logout" type="button" class="sheet-card"><span class="ic">🚪</span><span>خروج</span></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Hidden File Inputs -->
+    <input id="file-img" type="file" accept="image/*" class="hidden">
+    <input id="file-pdf" type="file" accept="application/pdf" class="hidden">
+
+    <!-- Modal: Text -->
+    <div id="modal-text" class="modal hidden">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h3>إضافة نص</h3>
+          <button type="button" class="modal-close">✕</button>
+        </div>
+        <textarea id="text-input" rows="3" placeholder="اكتب النص العربي أو الملاحظة هنا..."></textarea>
+        <div class="slider-row" style="margin-top:10px">
+          <span>حجم الخط</span>
+          <input id="text-size" type="range" min="16" max="54" value="26">
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn-ghost modal-close">إلغاء</button>
+          <button id="btn-insert-text" type="button" class="btn-gold">إدراج</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Function Plotter -->
+    <div id="modal-plot" class="modal hidden">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h3>📈 رسم الدوال البياني</h3>
+          <button type="button" class="modal-close">✕</button>
+        </div>
+        <p class="muted" style="margin-top:0">اكتب دالة أو أكثر مثل: <code dir="ltr">x^2 - 3x + 2</code> أو <code dir="ltr">sin(x)</code> أو <code dir="ltr">1/x</code></p>
+        <div id="plot-func-list"></div>
+        <button id="btn-add-func" type="button" class="btn-ghost btn-sm">+ إضافة دالة أخرى</button>
+        <div class="plot-bounds">
+          <label>س من <input id="plot-xmin" type="number" value="-8" dir="ltr"></label>
+          <label>س إلى <input id="plot-xmax" type="number" value="8" dir="ltr"></label>
+          <label>ص من <input id="plot-ymin" type="number" value="-6" dir="ltr"></label>
+          <label>ص إلى <input id="plot-ymax" type="number" value="6" dir="ltr"></label>
+        </div>
+        <p id="plot-error" class="err-msg"></p>
+        <div class="modal-foot">
+          <button type="button" class="btn-ghost modal-close">إلغاء</button>
+          <button id="btn-insert-plot" type="button" class="btn-gold">رسم وإدراج</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: KaTeX Equation -->
+    <div id="modal-eq" class="modal hidden">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h3>∑ إدراج معادلة رياضية</h3>
+          <button type="button" class="modal-close">✕</button>
+        </div>
+        <div class="eq-palette">
+          <button type="button" class="eq-chip" data-tex="\frac{a}{b}">كسر</button>
+          <button type="button" class="eq-chip" data-tex="\sqrt{x}">جذر</button>
+          <button type="button" class="eq-chip" data-tex="x^{2}">أس</button>
+          <button type="button" class="eq-chip" data-tex="\lim_{x \to 0} ">نهاية</button>
+          <button type="button" class="eq-chip" data-tex="\sum_{i=1}^{n} ">مجموع</button>
+          <button type="button" class="eq-chip" data-tex="\int_{a}^{b} f(x)\,dx">تكامل</button>
+          <button type="button" class="eq-chip" data-tex="\frac{dy}{dx}">مشتقة</button>
+          <button type="button" class="eq-chip" data-tex="\binom{n}{r}">توافيق</button>
+          <button type="button" class="eq-chip" data-tex="\pi">π</button>
+          <button type="button" class="eq-chip" data-tex="\infty">∞</button>
+          <button type="button" class="eq-chip" data-tex="\ge ">≥</button>
+          <button type="button" class="eq-chip" data-tex="\le ">≤</button>
+        </div>
+        <input id="eq-input" type="text" dir="ltr" value="\lim_{x \to 2} \frac{x^2 - 4}{x - 2} = 4" placeholder="اكتب صيغة LaTeX...">
+        <div id="eq-preview" class="eq-preview"></div>
+        <p id="eq-error" class="err-msg"></p>
+        <div class="modal-foot">
+          <button type="button" class="btn-ghost modal-close">إلغاء</button>
+          <button id="btn-insert-eq" type="button" class="btn-gold">إدراج في السبورة</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Exam Questions -->
+    <div id="modal-exams" class="modal hidden">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h3>📝 استيراد سؤال من اختبارات الموقع</h3>
+          <button type="button" class="modal-close">✕</button>
+        </div>
+        <div class="exam-tabs">
+          <button type="button" class="exam-tab active" data-exam="bab1">الباب ١: مبدأ العد</button>
+          <button type="button" class="exam-tab" data-exam="bab2">الباب ٢: الدوال والنهايات</button>
+          <button type="button" class="exam-tab" data-exam="bab3">الباب ٣: التفاضل</button>
+        </div>
+        <input id="exams-search" type="text" placeholder="ابحث في الأسئلة...">
+        <div id="exams-list" class="exams-list"></div>
+      </div>
+    </div>
+
+    <!-- Modal: Saved Lessons -->
+    <div id="modal-lessons" class="modal hidden">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h3>💾 الدروس المحفوظة محلياً</h3>
+          <button type="button" class="modal-close">✕</button>
+        </div>
+        <div style="display:flex;gap:8px;margin-bottom:10px">
+          <input id="lesson-name-input" type="text" placeholder="اسم الدرس (مثال: حصة التفاضل ١)">
+          <button id="btn-save-lesson" type="button" class="btn-gold btn-sm" style="white-space:nowrap">حفظ</button>
+          <button id="btn-new-lesson" type="button" class="btn-ghost btn-sm" style="white-space:nowrap">جديد</button>
+        </div>
+        <div id="lessons-list"></div>
+      </div>
+    </div>
+
+    <!-- Modal: Live Broadcast -->
+    <div id="modal-live" class="modal hidden">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h3>📡 البث المباشر للطلاب</h3>
+          <button type="button" class="modal-close">✕</button>
+        </div>
+        <div id="live-idle-box">
+          <p class="muted">عند بدء البث، ستحصل على رابط ترسله للطلاب لمتابعة السبورة مباشرة من هواتفهم بدون تسجيل دخول (للقراءة فقط).</p>
+          <button id="btn-start-live" type="button" class="btn-gold btn-full">بدء البث المباشر</button>
+        </div>
+        <div id="live-active-box" class="hidden">
+          <p style="margin-top:0;font-weight:800;color:#4ade80">● البث يعمل الآن — المشاهدون: <span id="live-viewers-count">0</span></p>
+          <label class="muted">رابط المتابعة للطلاب:</label>
+          <div style="display:flex;gap:6px;margin-top:6px">
+            <input id="live-share-url" type="text" dir="ltr" readonly>
+            <button id="btn-copy-live" type="button" class="btn-gold btn-sm">نسخ</button>
+          </div>
+          <button id="btn-stop-live" type="button" class="btn-danger btn-full" style="margin-top:12px">إيقاف البث</button>
+        </div>
+        <p id="live-err" class="err-msg"></p>
+        <p class="muted" style="margin-top:12px;font-size:.8rem">💡 تلميح: يمكنك أيضاً تسجيل الدرس بالضغط على ⏺ وحفظه كفيديو ثم رفعه مباشرة إلى يوتيوب ليظهر في مشغّل الموقع.</p>
+      </div>
+    </div>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- CDN Libraries (loaded with graceful offline fallback) -->
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+  <script type="module" src="js/board/app.js"></script>
+</body>
+</html>

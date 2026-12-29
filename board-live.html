@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#171a42">
+  <title>البث المباشر — سبورة شهاب</title>
+  <link rel="icon" href="favicon.png" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@700;800;900&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/board.css">
+</head>
+<body>
+  <main class="board-app">
+    <canvas id="board-canvas"></canvas>
+
+    <header class="top-strip">
+      <div class="strip-group">
+        <span id="live-indicator" class="live-dot"></span>
+        <strong id="live-title" style="font-size:.86rem;color:#f5c84c;padding:0 4px">سبورة شهاب — بث مباشر</strong>
+        <span id="live-page" class="page-pill"></span>
+      </div>
+      <div class="strip-group">
+        <button id="btn-fit" class="strip-btn" type="button" title="إعادة ضبط العرض">توسيط</button>
+        <a href="index.html" class="strip-btn" style="text-decoration:none">الرئيسية</a>
+      </div>
+    </header>
+
+    <div id="live-overlay" class="live-overlay">
+      <div class="live-status-card">
+        <div id="status-icon" style="font-size:2rem">📡</div>
+        <h2 id="status-title">جارٍ الاتصال بالبث...</h2>
+        <p id="status-desc" class="muted">انتظر لحظات حتى تصل السبورة من الأستاذ شهاب.</p>
+      </div>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
+  <script type="module">
+    import { renderPage } from './js/board/renderer.js';
+    import { SUPABASE_URL, SUPABASE_KEY, StudentViewer } from './js/board/realtime.js';
+
+    const $ = (id) => document.getElementById(id);
+    const canvas = $('board-canvas');
+    const ctx = canvas.getContext('2d');
+
+    let currentPage = { background: 'dark', bgImage: null, items: [] };
+    let liveStroke = null;
+    let view = { x: window.innerWidth / 2, y: window.innerHeight / 2, scale: 1 };
+
+    function render() {
+      const dpr = window.devicePixelRatio || 1;
+      if (canvas.width !== Math.round(window.innerWidth * dpr) || canvas.height !== Math.round(window.innerHeight * dpr)) {
+        canvas.width = Math.round(window.innerWidth * dpr);
+        canvas.height = Math.round(window.innerHeight * dpr);
+        canvas.style.width = window.innerWidth + 'px';
+        canvas.style.height = window.innerHeight + 'px';
+      }
+      renderPage(ctx, window.innerWidth, window.innerHeight, currentPage, view, {
+        previewItem: liveStroke,
+        onAssetLoad: render
+      });
+    }
+
+    function showOverlay(icon, title, desc) {
+      $('status-icon').textContent = icon;
+      $('status-title').textContent = title;
+      $('status-desc').textContent = desc;
+      $('live-overlay').classList.remove('hidden');
+    }
+
+    function hideOverlay() {
+      $('live-overlay').classList.add('hidden');
+    }
+
+    // Student local pan & pinch-zoom (read-only)
+    const ptrs = new Map();
+    let panState = null;
+    canvas.addEventListener('pointerdown', (e) => {
+      ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      try { canvas.setPointerCapture(e.pointerId); } catch {}
+      if (ptrs.size === 2) {
+        const a = [...ptrs.values()];
+        panState = {
+          mode: 'pinch',
+          d0: Math.hypot(a[1].x - a[0].x, a[1].y - a[0].y) || 1,
+          mid0: { x: (a[0].x + a[1].x) / 2, y: (a[0].y + a[1].y) / 2 },
+          v0: { ...view }
+        };
+      } else if (ptrs.size === 1) {
+        panState = { mode: 'pan', lx: e.clientX, ly: e.clientY };
+      }
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!ptrs.has(e.pointerId) || !panState) return;
+      ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (panState.mode === 'pinch' && ptrs.size === 2) {
+        const a = [...ptrs.values()];
+        const d = Math.hypot(a[1].x - a[0].x, a[1].y - a[0].y) || 1;
+        const mid = { x: (a[0].x + a[1].x) / 2, y: (a[0].y + a[1].y) / 2 };
+        const ns = Math.max(0.25, Math.min(4, panState.v0.scale * (d / panState.d0)));
+        const wx = (panState.mid0.x - panState.v0.x) / panState.v0.scale;
+        const wy = (panState.mid0.y - panState.v0.y) / panState.v0.scale;
+        view.scale = ns;
+        view.x = mid.x - wx * ns;
+        view.y = mid.y - wy * ns;
+        render();
+      } else if (panState.mode === 'pan') {
+        view.x += e.clientX - panState.lx;
+        view.y += e.clientY - panState.ly;
+        panState.lx = e.clientX; panState.ly = e.clientY;
+        render();
+      }
+    });
+    const up = (e) => { ptrs.delete(e.pointerId); if (ptrs.size === 0) panState = null; };
+    canvas.addEventListener('pointerup', up);
+    canvas.addEventListener('pointercancel', up);
+
+    $('btn-fit').addEventListener('click', () => {
+      view = { x: window.innerWidth / 2, y: window.innerHeight / 2, scale: 1 };
+      render();
+    });
+    window.addEventListener('resize', render);
+    render();
+
+    const room = new URLSearchParams(location.search).get('room');
+    if (!room) {
+      $('live-indicator').style.background = '#94a3b8';
+      showOverlay('🔗', 'رابط البث غير مكتمل', 'تأكد من فتح الرابط الكامل الذي أرسله الأستاذ شهاب.');
+    } else if (!window.supabase) {
+      showOverlay('⚠️', 'تعذر الاتصال', 'تأكد من اتصالك بالإنترنت ثم أعد تحميل الصفحة.');
+    } else {
+      const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+      const viewer = new StudentViewer(sb, room, {
+        onStatus: (st) => {
+          if (st === 'connected') {
+            showOverlay('⏳', 'متصل — في انتظار الأستاذ', 'بمجرد أن يبدأ الأستاذ بالكتابة ستظهر السبورة هنا مباشرة.');
+          } else if (st === 'error') {
+            $('live-indicator').style.background = '#94a3b8';
+            showOverlay('⚠️', 'تعذر الاتصال بالغرفة', 'تحقق من الرابط أو من اتصال الإنترنت.');
+          }
+        },
+        onSnapshot: (snap) => {
+          if (!snap || !snap.page) return;
+          currentPage = snap.page;
+          liveStroke = null;
+          if (snap.lessonTitle) $('live-title').textContent = snap.lessonTitle;
+          if (snap.totalPages) $('live-page').textContent = `${(snap.pageIndex || 0) + 1} / ${snap.totalPages}`;
+          $('live-indicator').style.background = '#ef4444';
+          hideOverlay();
+          render();
+        },
+        onItemAdd: ({ item }) => {
+          if (!item) return;
+          liveStroke = null;
+          currentPage.items = currentPage.items || [];
+          currentPage.items.push(item);
+          hideOverlay();
+          render();
+        },
+        onLiveStroke: ({ stroke }) => {
+          liveStroke = stroke;
+          hideOverlay();
+          render();
+        },
+        onStop: () => {
+          liveStroke = null;
+          $('live-indicator').style.background = '#94a3b8';
+          showOverlay('⏹️', 'البث متوقف', 'أنهى الأستاذ شهاب البث المباشر لهذه الحصة.');
+        }
+      });
+      viewer.connect();
+    }
+  </script>
+</body>
+</html>
