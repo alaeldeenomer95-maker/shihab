@@ -904,10 +904,19 @@
       document.getElementById("progress-bar").style.width = `${(answered / questions.length) * 100}%`;
     }
 
+    
+    // حفظ النتيجة في داشبورد الأستاذ
+    let savedOnce=false;
+    function saveToDashboard(studentName,studentPhone){
+      if(savedOnce) return; savedOnce=true;
+      fetch('https://azbkupqfcroupngrfbys.supabase.co/rest/v1/submissions',{method:'POST',headers:{apikey:'sb_publishable_YbqjD5PICFMaoQif3dZL3g_FXD7W53E',Authorization:'Bearer sb_publishable_YbqjD5PICFMaoQif3dZL3g_FXD7W53E','Content-Type':'application/json'},body:JSON.stringify({student_name:studentName,phone:studentPhone,exam:document.title.replace(/^اختبار تفاعلي:\s*/,'').replace(/\s*- أ\. شهاب.*$/,''),score:score,total:questions.length,answers:{wrong:wrongQuestions,answered:answered}})}).catch(()=>{});
+    }
+
     function showFinalResult() {
       const studentName = document.getElementById("student-name").value.trim() || "غير مكتوب";
       const studentPhone = document.getElementById("student-whatsapp").value.trim() || "غير مكتوب";
       const pct = Math.round((score / questions.length) * 100);
+      saveToDashboard(studentName, studentPhone);
       const wrongList = wrongQuestions.length ? wrongQuestions.join("، ") : "لا توجد أخطاء!";
 
       let msg = "";

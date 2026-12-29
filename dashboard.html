@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>داشبورد الأستاذ — نتائج الطلاب</title>
+<style>
+*{box-sizing:border-box}body{font-family:system-ui,'Segoe UI',Tahoma,sans-serif;background:#0b241a;color:#f4f1e6;margin:0;padding:1rem}
+.wrap{max-width:1000px;margin:auto}h1{color:#f5c451}.card{background:#123c2b;border-radius:18px;padding:1.2rem;margin:1rem 0;box-shadow:0 14px 34px rgba(0,0,0,.3)}
+input,select,button{font:inherit;padding:.75rem 1rem;border-radius:12px;border:1px solid #2c5c47}
+input,select{background:#0b241a;color:#fff;width:100%;margin:.35rem 0}
+button{background:linear-gradient(135deg,#f5c451,#e08a1e);color:#241703;font-weight:800;cursor:pointer;border:0}
+button.ghost{background:transparent;color:#f5c451;border:1px solid #f5c451}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.8rem;align-items:end}
+table{width:100%;border-collapse:collapse}th,td{padding:.65rem;border-bottom:1px solid #2c5c47;text-align:right;vertical-align:top}
+th{color:#f5c451}.score{font-weight:800;color:#2dd4bf}.muted{opacity:.75;font-size:.9rem}
+a.wa{color:#2dd4bf;text-decoration:none;font-weight:700}.hidden{display:none}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.8rem}.stat{background:#0b241a;border-radius:14px;padding:1rem;text-align:center}
+.stat b{font-size:1.7rem;color:#f5c451;display:block}
+@media(max-width:640px){table{font-size:.88rem}th:nth-child(5),td:nth-child(5){display:none}}
+</style></head><body><div class="wrap">
+<h1>📊 داشبورد الأستاذ شهاب</h1>
+<p class="muted">نتائج اختبارات الطلاب — الدخول للأستاذ فقط</p>
+
+<div class="card" id="login-box">
+<label>البريد الإلكتروني<input id="email" type="email" value="shehabomer63@gmail.com" dir="ltr"></label>
+<label>كلمة المرور<input id="password" type="password" placeholder="••••••••"></label>
+<button id="login-btn" style="width:100%">دخول</button>
+<p id="login-msg" class="muted"></p>
+</div>
+
+<div id="panel" class="hidden">
+<div class="stats">
+<div class="stat"><b id="st-total">٠</b>إجمالي النتائج</div>
+<div class="stat"><b id="st-students">٠</b>طالب</div>
+<div class="stat"><b id="st-avg">٠٪</b>متوسط الدرجات</div>
+<div class="stat"><b id="st-today">٠</b>نتائج اليوم</div>
+</div>
+<div class="card"><div class="row">
+<div><label>بحث بالاسم أو رقم التواصل<input id="q" placeholder="مثال: محمد أو 0123..."></label></div>
+<div><label>الباب<select id="exam-filter"><option value="">كل الأبواب</option><option>الباب الأول: الدوال والنهايات</option><option>الباب الثاني: مبدأ العد والمضاريب والتباديل والتوافيق</option></select></label></div>
+<button id="refresh">تحديث</button><button class="ghost" id="logout">خروج</button>
+</div></div>
+<div class="card"><table><thead><tr><th>الطالب</th><th>رقم التواصل</th><th>الباب</th><th>الدرجة</th><th>أسئلة خطأ</th><th>التاريخ</th><th></th></tr></thead>
+<tbody id="rows"></tbody></table><p id="empty" class="muted hidden">لا توجد نتائج مطابقة.</p></div>
+</div></div>
+<script>
+const SB='https://azbkupqfcroupngrfbys.supabase.co',KEY='sb_publishable_YbqjD5PICFMaoQif3dZL3g_FXD7W53E';
+let token=sessionStorage.getItem('sb_token')||'',data=[];
+const $=id=>document.getElementById(id);
+async function login(){
+ $('login-msg').textContent='جارٍ الدخول...';
+ const r=await fetch(SB+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({email:$('email').value.trim(),password:$('password').value})});
+ const j=await r.json();
+ if(!r.ok){$('login-msg').textContent='بيانات الدخول غير صحيحة.';return}
+ token=j.access_token;sessionStorage.setItem('sb_token',token);show();
+}
+async function load(){
+ const r=await fetch(SB+'/rest/v1/submissions?select=*&order=created_at.desc&limit=1000',{headers:{apikey:KEY,Authorization:'Bearer '+token}});
+ if(!r.ok){logout();return}
+ data=await r.json();render();
+}
+function render(){
+ const q=$('q').value.trim(),ex=$('exam-filter').value;
+ const rows=data.filter(d=>(!ex||d.exam===ex)&&(!q||(d.student_name||'').includes(q)||(d.phone||'').includes(q)));
+ $('st-total').textContent=data.length;
+ $('st-students').textContent=new Set(data.map(d=>d.phone||d.student_name)).size;
+ $('st-avg').textContent=(data.length?Math.round(data.reduce((a,d)=>a+(d.total?d.score/d.total*100:0),0)/data.length):0)+'٪';
+ const today=new Date().toDateString();
+ $('st-today').textContent=data.filter(d=>new Date(d.created_at).toDateString()===today).length;
+ $('rows').innerHTML=rows.map(d=>{
+  const wrong=(d.answers&&d.answers.wrong&&d.answers.wrong.length)?d.answers.wrong.join('، '):'لا أخطاء 🎉';
+  const phone=(d.phone||'').replace(/\D/g,'');
+  const wa=phone?`<a class="wa" target="_blank" href="https://wa.me/${phone.startsWith('0')?'249'+phone.slice(1):phone}?text=${encodeURIComponent('السلام عليكم '+d.student_name+'، بخصوص نتيجتك في '+d.exam+' ('+d.score+'/'+d.total+')')}">واتساب</a>`:'';
+  return `<tr><td><strong>${esc(d.student_name)}</strong></td><td dir="ltr">${esc(d.phone)}</td><td>${esc(d.exam)}</td><td class="score">${d.score}/${d.total} (${d.total?Math.round(d.score/d.total*100):0}٪)</td><td>${esc(wrong)}</td><td>${new Date(d.created_at).toLocaleString('ar-EG')}</td><td>${wa} <button class="ghost" onclick="del(${d.id})">حذف</button></td></tr>`;
+ }).join('');
+ $('empty').classList.toggle('hidden',rows.length>0);
+}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function del(id){if(!confirm('حذف هذه النتيجة؟'))return;await fetch(SB+'/rest/v1/submissions?id=eq.'+id,{method:'DELETE',headers:{apikey:KEY,Authorization:'Bearer '+token}});load()}
+function show(){$('login-box').classList.add('hidden');$('panel').classList.remove('hidden');load()}
+function logout(){token='';sessionStorage.removeItem('sb_token');$('panel').classList.add('hidden');$('login-box').classList.remove('hidden')}
+$('login-btn').onclick=login;$('password').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
+$('q').oninput=render;$('exam-filter').onchange=render;$('refresh').onclick=load;$('logout').onclick=logout;
+if(token)show();
+</script></body></html>
