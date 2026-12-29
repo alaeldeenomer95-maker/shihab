@@ -36,9 +36,9 @@ a.wa{color:#2dd4bf;text-decoration:none;font-weight:700}.hidden{display:none}
 <div class="card"><div class="row">
 <div><label>بحث بالاسم أو رقم التواصل<input id="q" placeholder="مثال: محمد أو 0123..."></label></div>
 <div><label>الباب<select id="exam-filter"><option value="">كل الأبواب</option><option>الباب الأول: الدوال والنهايات</option><option>الباب الثاني: مبدأ العد والمضاريب والتباديل والتوافيق</option></select></label></div>
-<button id="refresh">تحديث</button><button class="ghost" id="logout">خروج</button>
+<div><label>المدرسة<select id="school-filter"><option value="">كل المدارس</option></select></label></div><button id="refresh">تحديث</button><button class="ghost" id="logout">خروج</button>
 </div></div>
-<div class="card"><table><thead><tr><th>الطالب</th><th>رقم التواصل</th><th>الباب</th><th>الدرجة</th><th>أسئلة خطأ</th><th>التاريخ</th><th></th></tr></thead>
+<div class="card"><table><thead><tr><th>الطالب</th><th>المدرسة / الفصل</th><th>رقم التواصل</th><th>الباب</th><th>الدرجة</th><th>أسئلة خطأ</th><th>التاريخ</th><th></th></tr></thead>
 <tbody id="rows"></tbody></table><p id="empty" class="muted hidden">لا توجد نتائج مطابقة.</p></div>
 </div></div>
 <script>
@@ -58,8 +58,8 @@ async function load(){
  data=await r.json();render();
 }
 function render(){
- const q=$('q').value.trim(),ex=$('exam-filter').value;
- const rows=data.filter(d=>(!ex||d.exam===ex)&&(!q||(d.student_name||'').includes(q)||(d.phone||'').includes(q)));
+ const q=$('q').value.trim(),ex=$('exam-filter').value,sc=$('school-filter').value; const schools=[...new Set(data.map(d=>d.answers&&d.answers.school).filter(Boolean))]; const cur=$('school-filter').value; $('school-filter').innerHTML='<option value="">كل المدارس</option>'+schools.map(x=>`<option ${x===cur?'selected':''}>${esc(x)}</option>`).join('');
+ const rows=data.filter(d=>(!ex||d.exam===ex)&&(!sc||(d.answers&&d.answers.school)===sc)&&(!q||(d.student_name||'').includes(q)||(d.phone||'').includes(q)||((d.answers&&d.answers.school)||'').includes(q)||((d.answers&&d.answers.class_name)||'').includes(q)));
  $('st-total').textContent=data.length;
  $('st-students').textContent=new Set(data.map(d=>d.phone||d.student_name)).size;
  $('st-avg').textContent=(data.length?Math.round(data.reduce((a,d)=>a+(d.total?d.score/d.total*100:0),0)/data.length):0)+'٪';
@@ -69,7 +69,7 @@ function render(){
   const wrong=(d.answers&&d.answers.wrong&&d.answers.wrong.length)?d.answers.wrong.join('، '):'لا أخطاء 🎉';
   const phone=(d.phone||'').replace(/\D/g,'');
   const wa=phone?`<a class="wa" target="_blank" href="https://wa.me/${phone.startsWith('0')?'249'+phone.slice(1):phone}?text=${encodeURIComponent('السلام عليكم '+d.student_name+'، بخصوص نتيجتك في '+d.exam+' ('+d.score+'/'+d.total+')')}">واتساب</a>`:'';
-  return `<tr><td><strong>${esc(d.student_name)}</strong></td><td dir="ltr">${esc(d.phone)}</td><td>${esc(d.exam)}</td><td class="score">${d.score}/${d.total} (${d.total?Math.round(d.score/d.total*100):0}٪)</td><td>${esc(wrong)}</td><td>${new Date(d.created_at).toLocaleString('ar-EG')}</td><td>${wa} <button class="ghost" onclick="del(${d.id})">حذف</button></td></tr>`;
+  return `<tr><td><strong>${esc(d.student_name)}</strong></td><td>${esc(d.answers&&d.answers.school||'—')}${d.answers&&d.answers.class_name?' / '+esc(d.answers.class_name):''}</td><td dir="ltr">${esc(d.phone)}</td><td>${esc(d.exam)}</td><td class="score">${d.score}/${d.total} (${d.total?Math.round(d.score/d.total*100):0}٪)</td><td>${esc(wrong)}</td><td>${new Date(d.created_at).toLocaleString('ar-EG')}</td><td>${wa} <button class="ghost" onclick="del(${d.id})">حذف</button></td></tr>`;
  }).join('');
  $('empty').classList.toggle('hidden',rows.length>0);
 }
@@ -78,6 +78,6 @@ async function del(id){if(!confirm('حذف هذه النتيجة؟'))return;awai
 function show(){$('login-box').classList.add('hidden');$('panel').classList.remove('hidden');load()}
 function logout(){token='';sessionStorage.removeItem('sb_token');$('panel').classList.add('hidden');$('login-box').classList.remove('hidden')}
 $('login-btn').onclick=login;$('password').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
-$('q').oninput=render;$('exam-filter').onchange=render;$('refresh').onclick=load;$('logout').onclick=logout;
+$('q').oninput=render;$('exam-filter').onchange=render;$('school-filter').onchange=render;$('refresh').onclick=load;$('logout').onclick=logout;
 if(token)show();
 </script></body></html>

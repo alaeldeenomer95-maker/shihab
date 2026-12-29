@@ -493,7 +493,9 @@
           <label for="student-name">اسم الطالب الرباعي:</label>
           <input type="text" id="student-name" placeholder="مثال: محمد أحمد علي حسن" />
         </div>
-        <div class="input-group">
+        <div class="input-group"><label for="student-school">المدرسة: *</label><select id="student-school" required style="width:100%;padding:.8rem;border-radius:10px"><option value="">اختر مدرستك</option><option>مدارس الملك فهد للبنات</option><option>البحث العلمي الثانوية الخاصة بنين (أون لاين)</option><option>أيادي المسلمين الثانوية الخاصة بنات</option><option>نور البيان الثانوية الخاصة بنين - بنات</option><option>الشعب الثانوية الخاصة بنين - بنات</option><option>الرباب الثانوية الخاصة بنات</option><option>مدرسة بحر العلوم الثانوية الخاصة بنات</option><option>أخرى</option></select></div>
+<div class="input-group"><label for="student-class">الفصل (اختياري):</label><input type="text" id="student-class" placeholder="مثال: ثالث / أ" /></div>
+<div class="input-group">
           <label for="student-whatsapp">رقم التواصل (واتساب):</label>
           <input type="tel" id="student-whatsapp" placeholder="مثال: 0912345678 أو +249..." dir="ltr" style="text-align: right;" />
         </div>
@@ -909,12 +911,13 @@
     let savedOnce=false;
     function saveToDashboard(studentName,studentPhone){
       if(savedOnce) return; savedOnce=true;
-      fetch('https://azbkupqfcroupngrfbys.supabase.co/rest/v1/submissions',{method:'POST',headers:{apikey:'sb_publishable_YbqjD5PICFMaoQif3dZL3g_FXD7W53E',Authorization:'Bearer sb_publishable_YbqjD5PICFMaoQif3dZL3g_FXD7W53E','Content-Type':'application/json'},body:JSON.stringify({student_name:studentName,phone:studentPhone,exam:document.title.replace(/^اختبار تفاعلي:\s*/,'').replace(/\s*- أ\. شهاب.*$/,''),score:score,total:questions.length,answers:{wrong:wrongQuestions,answered:answered}})}).catch(()=>{});
+      fetch('https://azbkupqfcroupngrfbys.supabase.co/rest/v1/submissions',{method:'POST',headers:{apikey:'sb_publishable_YbqjD5PICFMaoQif3dZL3g_FXD7W53E',Authorization:'Bearer sb_publishable_YbqjD5PICFMaoQif3dZL3g_FXD7W53E','Content-Type':'application/json'},body:JSON.stringify({student_name:studentName,phone:studentPhone,exam:document.title.replace(/^اختبار تفاعلي:\s*/,'').replace(/\s*- أ\. شهاب.*$/,''),score:score,total:questions.length,answers:{wrong:wrongQuestions,answered:answered,school:document.getElementById('student-school').value,class_name:document.getElementById('student-class').value.trim()}})}).catch(()=>{});
     }
 
     function showFinalResult() {
       const studentName = document.getElementById("student-name").value.trim() || "غير مكتوب";
       const studentPhone = document.getElementById("student-whatsapp").value.trim() || "غير مكتوب";
+      const studentSchool=document.getElementById("student-school").value; if(!studentSchool){alert("اختر المدرسة أولاً (حقل إجباري)");document.getElementById("student-school").focus();return;}
       const pct = Math.round((score / questions.length) * 100);
       saveToDashboard(studentName, studentPhone);
       const wrongList = wrongQuestions.length ? wrongQuestions.join("، ") : "لا توجد أخطاء!";
