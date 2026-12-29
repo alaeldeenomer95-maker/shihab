@@ -36,8 +36,9 @@ a.wa{color:#2dd4bf;text-decoration:none;font-weight:700}.hidden{display:none}
 <div class="card"><div class="row">
 <div><label>بحث بالاسم أو رقم التواصل<input id="q" placeholder="مثال: محمد أو 0123..."></label></div>
 <div><label>الباب<select id="exam-filter"><option value="">كل الأبواب</option><option>الباب الأول: الدوال والنهايات</option><option>الباب الثاني: مبدأ العد والمضاريب والتباديل والتوافيق</option></select></label></div>
-<div><label>المدرسة<select id="school-filter"><option value="">كل المدارس</option></select></label></div><button id="refresh">تحديث</button><button class="ghost" id="logout">خروج</button>
+<div><label>المدرسة<select id="school-filter"><option value="">كل المدارس</option></select></label></div><button id="refresh">تحديث</button><button class="ghost" id="logout">خروج</button><button class="ghost" id="change-pass-btn">🔑 تبديل كلمة المرور</button>
 </div></div>
+<div class="card hidden" id="change-pass"><div class="row"><div><label>كلمة المرور الجديدة<input id="new-pass" type="password" placeholder="8 أحرف على الأقل"></label></div><div><label>تأكيد كلمة المرور<input id="new-pass2" type="password"></label></div><button id="change-pass">حفظ كلمة المرور</button></div><p id="pass-msg" class="muted"></p></div>
 <div class="card"><table><thead><tr><th>الطالب</th><th>المدرسة / الفصل</th><th>رقم التواصل</th><th>الباب</th><th>الدرجة</th><th>أسئلة خطأ</th><th>التاريخ</th><th></th></tr></thead>
 <tbody id="rows"></tbody></table><p id="empty" class="muted hidden">لا توجد نتائج مطابقة.</p></div>
 </div></div>
@@ -79,5 +80,7 @@ function show(){$('login-box').classList.add('hidden');$('panel').classList.remo
 function logout(){token='';sessionStorage.removeItem('sb_token');$('panel').classList.add('hidden');$('login-box').classList.remove('hidden')}
 $('login-btn').onclick=login;$('password').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
 $('q').oninput=render;$('exam-filter').onchange=render;$('school-filter').onchange=render;$('refresh').onclick=load;$('logout').onclick=logout;
+$('change-pass-btn').onclick=()=>$('change-pass').classList.toggle('hidden');
+$('change-pass').onclick=async()=>{const a=$('new-pass').value,b=$('new-pass2').value;if(a.length<8){$('pass-msg').textContent='كلمة المرور 8 أحرف على الأقل.';return}if(a!==b){$('pass-msg').textContent='الكلمتان غير متطابقتين.';return}$('pass-msg').textContent='جارٍ الحفظ...';const r=await fetch(SB+'/auth/v1/user',{method:'PUT',headers:{apikey:KEY,Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({password:a})});$('pass-msg').textContent=r.ok?'✅ تم تبديل كلمة المرور بنجاح.':'تعذّر التبديل، سجّل الدخول من جديد وحاول.';if(r.ok){$('new-pass').value='';$('new-pass2').value=''}};
 if(token)show();
 </script></body></html>
