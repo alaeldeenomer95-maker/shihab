@@ -1,0 +1,157 @@
+/* ثيم سماء الليل لصفحات الاختبارات ولوحة النتائج — تنسيق فقط */
+@import url("https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&family=Tajawal:wght@500;700;800&display=swap");
+
+:root {
+  --primary: #1d3466;
+  --primary-light: #2d4f93;
+  --teal: #2a5aa8;
+  --accent: #e0a526;
+  --accent-soft: #fbf1cf;
+  --border: #dde1f0;
+  --math-bg: #f1f3fc;
+  --math-border: #cfd5ee;
+  --math-color: #1b2a55;
+}
+
+html { background: #1b1f4b; }
+body {
+  font-family: "Tajawal", "Cairo", "Segoe UI", Tahoma, Arial, sans-serif !important;
+  color: #1c2340;
+  background-color: #1b1f4b !important;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 260' preserveAspectRatio='xMidYMax slice'%3E%3Cpath fill='%233b2a63' d='M0 170 C 160 120, 300 150, 440 160 S 720 110, 900 150 S 1200 120, 1440 160 L1440 260 L0 260 Z'/%3E%3Cg fill='%23261d4a'%3E%3Cpath d='M120 176 L150 70 L180 176 Z'/%3E%3Cpath d='M196 178 L214 112 L232 178 Z'/%3E%3Cpath d='M246 178 L272 86 L298 178 Z'/%3E%3Cpath d='M1080 172 L1104 84 L1128 172 Z'/%3E%3Cpath d='M1184 174 L1212 66 L1240 174 Z'/%3E%3Cpath d='M1252 176 L1268 120 L1284 176 Z'/%3E%3C/g%3E%3Cg fill='%23120d28'%3E%3Cpath d='M68 250 C 70 210, 72 180, 66 150 L76 150 C 74 182, 76 212, 78 250 Z'/%3E%3Cpath d='M71 152 C 50 140, 30 146, 16 160 C 34 142, 54 140, 71 150 Z'/%3E%3Cpath d='M71 152 C 92 138, 114 142, 128 156 C 110 140, 90 138, 71 150 Z'/%3E%3Cpath d='M1368 250 C 1370 210, 1372 180, 1366 150 L1376 150 C 1374 182, 1376 212, 1378 250 Z'/%3E%3Cpath d='M1371 152 C 1350 140, 1330 146, 1316 160 C 1334 142, 1354 140, 1371 150 Z'/%3E%3Cpath d='M1371 152 C 1392 138, 1414 142, 1428 156 C 1410 140, 1390 138, 1371 150 Z'/%3E%3C/g%3E%3Cpath fill='%231a1436' d='M0 214 C 200 180, 360 226, 560 206 S 900 176, 1100 206 S 1320 222, 1440 200 L1440 260 L0 260 Z'/%3E%3C/svg%3E"),
+    radial-gradient(1.5px 1.5px at 12% 8%, rgba(255,255,255,.9), transparent 60%),
+    radial-gradient(1.2px 1.2px at 30% 4%, rgba(255,255,255,.7), transparent 60%),
+    radial-gradient(1.6px 1.6px at 52% 10%, rgba(255,255,255,.85), transparent 60%),
+    radial-gradient(1.2px 1.2px at 70% 5%, rgba(255,255,255,.6), transparent 60%),
+    radial-gradient(1.5px 1.5px at 90% 9%, rgba(255,255,255,.9), transparent 60%),
+    radial-gradient(1.2px 1.2px at 22% 16%, rgba(245,200,76,.7), transparent 60%),
+    radial-gradient(1.1px 1.1px at 80% 18%, rgba(255,255,255,.6), transparent 60%),
+    radial-gradient(circle at 7% 30px, #fff8dc 0 24px, rgba(255,236,170,.35) 26px, rgba(255,236,170,.12) 54px, transparent 86px),
+    linear-gradient(180deg, #171a42 0%, #1f2050 40%, #2f2662 75%, #3a2a6e 100%) !important;
+  background-repeat: no-repeat !important;
+  background-position: bottom center, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0 !important;
+  background-size: 100% 220px, auto, auto, auto, auto, auto, auto, auto, auto, auto !important;
+  background-attachment: scroll !important;
+}
+body::before, body::after { content: none; }
+
+h1, h2, h3, .teacher-badge, .btn-primary, .btn-secondary, .btn-next, .btn-prev, .btn-whatsapp { font-family: "Cairo", "Tajawal", sans-serif; }
+
+.watermark { color: rgba(255, 255, 255, 0.035); }
+
+header {
+  background: transparent !important;
+  border-bottom: 0 !important;
+  box-shadow: none !important;
+  padding: 40px 16px 10px !important;
+}
+header h1 {
+  font-weight: 900;
+  font-size: clamp(1.6rem, 6.5vw, 2.5rem);
+  line-height: 1.4;
+  color: #fff;
+  text-shadow: 0 6px 24px rgba(0,0,0,.35);
+}
+header p { color: #e3e6ff; opacity: 1; font-weight: 600; }
+header .teacher-badge {
+  background: rgba(245, 200, 76, 0.14);
+  border: 1px solid rgba(245, 200, 76, 0.55);
+  color: #ffd978;
+  font-weight: 800;
+}
+.home-link {
+  min-height: 44px;
+  padding: 8px 20px !important;
+  background: linear-gradient(135deg, #ffd978, #f5c84c 55%, #e8ad2c) !important;
+  color: #241a03 !important;
+  border: 0 !important;
+  font-weight: 900 !important;
+  box-shadow: 0 10px 24px rgba(245, 200, 76, .25);
+}
+
+.container {
+  max-width: 920px;
+  margin-top: 18px;
+  padding: 14px 10px 0;
+}
+@media (min-width: 640px) {
+  .container {
+    padding: 18px 18px 0;
+  }
+}
+
+.welcome-banner, .student-info-card, .question-card, .result-box {
+  background: #ffffff !important;
+  border-radius: 22px !important;
+  border: 1px solid #e3e5f3 !important;
+  box-shadow: 0 14px 34px rgba(5, 8, 30, .28) !important;
+}
+.welcome-banner { border-right: 6px solid #f5c84c !important; }
+.welcome-text { color: #1d3466; }
+.student-info-card h2 { color: #1d3466; }
+.question-card { border-top: 4px solid #f5c84c !important; }
+.question-card.answered-correct { border-color: var(--success) !important; border-top-color: var(--success) !important; }
+.question-card.answered-wrong { border-color: var(--danger) !important; border-top-color: var(--danger) !important; }
+
+.sound-toggle { border-color: #c9cfe8; color: #1d3466; min-height: 44px; }
+.sound-toggle:hover { background: #f1f3fc; }
+
+.input-group input, .input-group select, #student-school {
+  border: 1.5px solid #d5daee !important;
+  background: #f7f8fd !important;
+  border-radius: 12px !important;
+  min-height: 46px;
+}
+.input-group input:focus, #student-school:focus { border-color: #f5c84c !important; box-shadow: 0 0 0 3px rgba(245, 200, 76, .25) !important; }
+
+.status-bar {
+  background: rgba(19, 37, 74, 0.94) !important;
+  border: 1px solid rgba(245, 200, 76, 0.35) !important;
+  border-radius: 18px !important;
+  color: #fff;
+  backdrop-filter: blur(10px);
+}
+.status-item { color: #fff !important; }
+.status-item span { color: #f5c84c; }
+.status-owner { background: rgba(245, 200, 76, .14) !important; border-color: rgba(245, 200, 76, .45) !important; color: #ffd978 !important; }
+.progress-wrap { background: rgba(255,255,255,.14) !important; }
+.progress-bar { background: linear-gradient(90deg, #f5c84c, #ffd978) !important; }
+
+.option-btn { background: #f7f8fd; border-color: #dde1f0; border-radius: 14px; min-height: 48px; }
+.option-btn:hover:not(:disabled) { border-color: #f5c84c; background: #fff9e8; }
+.opt-label { background: #e6e9f7; color: #1d3466; }
+.math { border-radius: 8px; }
+
+.btn-primary, .btn-secondary, .btn-whatsapp, .btn-next, .btn-prev { border-radius: 999px !important; min-height: 48px; font-weight: 800 !important; }
+.btn-primary { background: linear-gradient(135deg, #243f7a, #1d3466) !important; color: #fff !important; }
+.btn-secondary { background: #ffffff !important; color: #1d3466 !important; border: 1.5px solid rgba(255,255,255,.6) !important; }
+.btn-prev { background: #1a2f5a !important; color: #fff !important; border: 1px solid rgba(255,255,255,.25) !important; }
+.btn-next { background: linear-gradient(135deg, #ffd978, #f5c84c 55%, #e8ad2c) !important; color: #241a03 !important; }
+
+.result-box { border: 2px solid #f5c84c !important; }
+.score-circle { background: radial-gradient(circle at 35% 30%, #2d4f93, #13254a 75%) !important; border-color: #f5c84c !important; }
+.result-msg { color: #1d3466 !important; }
+.student-summary { background: #f4f5fc !important; border-color: #d9dcef !important; }
+
+footer {
+  background: rgba(12, 18, 44, 0.82) !important;
+  color: #dfe3ff !important;
+  border-top: 3px solid #f5c84c !important;
+  border-radius: 24px 24px 0 0 !important;
+  margin-bottom: 0;
+}
+footer .author-name { color: #ffd978 !important; }
+footer .motto { color: #f5c84c !important; }
+
+:focus-visible { outline: 3px solid #f5c84c; outline-offset: 2px; }
+
+@media (max-width: 420px) {
+  .container { padding-left: 8px; padding-right: 8px; }
+  .question-card { padding: 16px 12px !important; }
+  .options { grid-template-columns: 1fr !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

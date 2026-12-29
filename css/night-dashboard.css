@@ -1,0 +1,65 @@
+/* ثيم سماء الليل للوحة النتائج — تنسيق فقط */
+@import url("https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&family=Tajawal:wght@500;700;800&display=swap");
+
+html { background: #1b1f4b; }
+body {
+  font-family: "Tajawal", "Cairo", system-ui, sans-serif !important;
+  color: #f4f5ff !important;
+  background-color: #1b1f4b !important;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 260' preserveAspectRatio='xMidYMax slice'%3E%3Cpath fill='%233b2a63' d='M0 170 C 160 120, 300 150, 440 160 S 720 110, 900 150 S 1200 120, 1440 160 L1440 260 L0 260 Z'/%3E%3Cg fill='%23261d4a'%3E%3Cpath d='M120 176 L150 70 L180 176 Z'/%3E%3Cpath d='M246 178 L272 86 L298 178 Z'/%3E%3Cpath d='M1080 172 L1104 84 L1128 172 Z'/%3E%3Cpath d='M1184 174 L1212 66 L1240 174 Z'/%3E%3C/g%3E%3Cpath fill='%231a1436' d='M0 214 C 200 180, 360 226, 560 206 S 900 176, 1100 206 S 1320 222, 1440 200 L1440 260 L0 260 Z'/%3E%3C/svg%3E"),
+    radial-gradient(1.5px 1.5px at 12% 8%, rgba(255,255,255,.9), transparent 60%),
+    radial-gradient(1.2px 1.2px at 52% 10%, rgba(255,255,255,.85), transparent 60%),
+    radial-gradient(1.5px 1.5px at 90% 9%, rgba(255,255,255,.9), transparent 60%),
+    radial-gradient(circle at 90% 70px, #fff8dc 0 30px, rgba(255,236,170,.3) 32px, rgba(255,236,170,.1) 64px, transparent 100px),
+    linear-gradient(180deg, #171a42 0%, #1f2050 40%, #2f2662 75%, #3a2a6e 100%) !important;
+  background-repeat: no-repeat !important;
+  background-position: bottom center, 0 0, 0 0, 0 0, 0 0, 0 0 !important;
+  background-size: 100% 220px, auto, auto, auto, auto, auto !important;
+  padding-bottom: 120px !important;
+}
+.wrap { max-width: 1040px; }
+h1 { font-family: "Cairo", "Tajawal", sans-serif; font-weight: 900; color: #fff !important; text-align: center; font-size: clamp(1.6rem, 6vw, 2.3rem); margin-bottom: .2rem; }
+.wrap > p.muted { text-align: center; color: #e3e6ff; }
+.home-link {
+  display: flex; width: max-content; align-items: center; gap: 6px;
+  margin: 10px auto 4px; min-height: 44px; padding: 8px 20px; border-radius: 999px;
+  background: linear-gradient(135deg, #ffd978, #f5c84c 55%, #e8ad2c); color: #241a03;
+  text-decoration: none; font-weight: 900; box-shadow: 0 10px 24px rgba(245, 200, 76, .25);
+}
+.card {
+  background: linear-gradient(180deg, rgba(26, 47, 90, .94), rgba(19, 37, 74, .96)) !important;
+  border: 1px solid rgba(255,255,255,.10);
+  border-radius: 24px !important;
+  box-shadow: 0 20px 50px rgba(0,0,0,.35) !important;
+}
+#login-box { max-width: 440px; margin: 1.4rem auto; border-top: 4px solid #f5c84c; }
+label { font-weight: 700; }
+input, select {
+  background: rgba(8, 14, 36, .6) !important;
+  color: #fff !important;
+  border: 1px solid rgba(255,255,255,.18) !important;
+  border-radius: 14px !important;
+  min-height: 46px;
+}
+input:focus, select:focus { outline: none; border-color: #f5c84c !important; box-shadow: 0 0 0 3px rgba(245,200,76,.22); }
+button {
+  background: linear-gradient(135deg, #ffd978, #f5c84c 55%, #e8ad2c) !important;
+  color: #241a03 !important;
+  border-radius: 999px !important;
+  min-height: 46px;
+  font-weight: 900 !important;
+}
+button.ghost { background: transparent !important; color: #f5c84c !important; border: 1.5px solid #f5c84c !important; }
+.stat { background: rgba(8, 14, 36, .5) !important; border: 1px solid rgba(255,255,255,.08); border-radius: 18px !important; }
+.stat b { color: #f5c84c !important; font-family: "Cairo", sans-serif; }
+th { color: #f5c84c !important; }
+th, td { border-bottom-color: rgba(255,255,255,.10) !important; }
+.score { color: #5eead4 !important; }
+a.wa { color: #5eead4 !important; }
+@media (max-width: 600px) {
+  tr { background: rgba(8, 14, 36, .55) !important; border-color: rgba(255,255,255,.12) !important; border-radius: 18px !important; }
+  td::before { color: #f5c84c !important; }
+}
+:focus-visible { outline: 3px solid #f5c84c; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
