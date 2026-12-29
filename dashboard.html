@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>داشبورد الأستاذ — نتائج الطلاب</title>
+<link rel="icon" href="favicon.png" type="image/png">
 <style>
 *{box-sizing:border-box}body{font-family:system-ui,'Segoe UI',Tahoma,sans-serif;background:#0b241a;color:#f4f1e6;margin:0;padding:1rem}
 .wrap{max-width:1000px;margin:auto}h1{color:#f5c451}.card{background:#123c2b;border-radius:18px;padding:1.2rem;margin:1rem 0;box-shadow:0 14px 34px rgba(0,0,0,.3)}
@@ -9,12 +10,23 @@ input,select{background:#0b241a;color:#fff;width:100%;margin:.35rem 0}
 button{background:linear-gradient(135deg,#f5c451,#e08a1e);color:#241703;font-weight:800;cursor:pointer;border:0}
 button.ghost{background:transparent;color:#f5c451;border:1px solid #f5c451}
 .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.8rem;align-items:end}
-table{width:100%;border-collapse:collapse}th,td{padding:.65rem;border-bottom:1px solid #2c5c47;text-align:right;vertical-align:top}
+table{width:100%;border-collapse:collapse}th,td{padding:.65rem;border-bottom:1px solid #2c5c47;text-align:right;vertical-align:top;overflow-wrap:anywhere}
 th{color:#f5c451}.score{font-weight:800;color:#2dd4bf}.muted{opacity:.75;font-size:.9rem}
 a.wa{color:#2dd4bf;text-decoration:none;font-weight:700}.hidden{display:none}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.8rem}.stat{background:#0b241a;border-radius:14px;padding:1rem;text-align:center}
 .stat b{font-size:1.7rem;color:#f5c451;display:block}
-@media(max-width:640px){table{font-size:.88rem}th:nth-child(5),td:nth-child(5){display:none}}
+#load-msg{color:#ffb4a8;font-weight:700}
+@media(max-width:640px){table{font-size:.88rem}}
+@media(max-width:600px){
+ body{padding:.7rem}.card{padding:.9rem}
+ table,tbody,tr,td{display:block;width:100%}
+ thead{display:none}
+ tr{background:#0b241a;border:1px solid #2c5c47;border-radius:14px;padding:.4rem .7rem;margin:0 0 .8rem}
+ td{display:flex;justify-content:space-between;align-items:flex-start;gap:.8rem;padding:.45rem 0;text-align:left}
+ td::before{content:attr(data-label);color:#f5c451;font-weight:700;text-align:right;flex:0 0 auto}
+ td:last-child{border-bottom:0;justify-content:flex-end;flex-wrap:wrap}
+ td:last-child:empty{display:none}
+}
 </style></head><body><div class="wrap">
 <h1>📊 داشبورد الأستاذ شهاب</h1>
 <p class="muted">نتائج اختبارات الطلاب — الدخول للأستاذ فقط</p>
@@ -38,7 +50,8 @@ a.wa{color:#2dd4bf;text-decoration:none;font-weight:700}.hidden{display:none}
 <div><label>الباب<select id="exam-filter"><option value="">كل الأبواب</option><option value="الدوال والنهايات">الباب الأول: الدوال والنهايات</option><option value="مبدأ العد والمضاريب والتباديل والتوافيق">الباب الثاني: مبدأ العد والمضاريب والتباديل والتوافيق</option></select></label></div>
 <div><label>المدرسة<select id="school-filter"><option value="">كل المدارس</option></select></label></div><button id="refresh">تحديث</button><button class="ghost" id="logout">خروج</button><button class="ghost" id="change-pass-btn">🔑 تبديل كلمة المرور</button>
 </div></div>
-<div class="card hidden" id="change-pass"><div class="row"><div><label>كلمة المرور الجديدة<input id="new-pass" type="password" placeholder="8 أحرف على الأقل"></label></div><div><label>تأكيد كلمة المرور<input id="new-pass2" type="password"></label></div><button id="change-pass">حفظ كلمة المرور</button></div><p id="pass-msg" class="muted"></p></div>
+<div class="card hidden" id="change-pass"><div class="row"><div><label>كلمة المرور الجديدة<input id="new-pass" type="password" placeholder="8 أحرف على الأقل"></label></div><div><label>تأكيد كلمة المرور<input id="new-pass2" type="password"></label></div><button id="save-pass-btn">حفظ كلمة المرور</button></div><p id="pass-msg" class="muted"></p></div>
+<p id="load-msg" class="hidden" role="alert"></p>
 <div class="card"><table><thead><tr><th>الطالب</th><th>المدرسة / الفصل</th><th>رقم التواصل</th><th>الباب</th><th>الدرجة</th><th>أسئلة خطأ</th><th>التاريخ</th><th></th></tr></thead>
 <tbody id="rows"></tbody></table><p id="empty" class="muted hidden">لا توجد نتائج مطابقة.</p></div>
 </div></div>
@@ -46,41 +59,106 @@ a.wa{color:#2dd4bf;text-decoration:none;font-weight:700}.hidden{display:none}
 const SB='https://azbkupqfcroupngrfbys.supabase.co',KEY='sb_publishable_YbqjD5PICFMaoQif3dZL3g_FXD7W53E';
 let token=sessionStorage.getItem('sb_token')||'',data=[];
 const $=id=>document.getElementById(id);
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function latinDigits(s){return String(s??'').replace(/[٠-٩]/g,d=>String(d.charCodeAt(0)-0x0660)).replace(/[۰-۹]/g,d=>String(d.charCodeAt(0)-0x06F0))}
+function normPhone(p){
+ let s=latinDigits(p).replace(/[^\d+]/g,'');
+ if(s.startsWith('00'))s='+'+s.slice(2);
+ const plus=s.startsWith('+');
+ s=s.replace(/\+/g,'');
+ if(!s)return '';
+ if(s.startsWith('249'))s='0'+s.slice(3);
+ else if(plus)s='+'+s;
+ return s;
+}
+function waNumber(p){
+ const s=normPhone(p);
+ if(!s)return '';
+ if(s.startsWith('+'))return s.slice(1);
+ if(s.startsWith('0'))return '249'+s.slice(1);
+ return s;
+}
+function studentKey(d){
+ const p=normPhone(d.phone);
+ if(p)return 'p:'+p;
+ return 'n:'+String(d.student_name||'').trim()+'|'+String((d.answers&&d.answers.school)||'').trim();
+}
+function showLoadMsg(t){const el=$('load-msg');el.textContent=t||'';el.classList.toggle('hidden',!t)}
 async function login(){
  $('login-msg').textContent='جارٍ الدخول...';
- const r=await fetch(SB+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({email:$('email').value.trim(),password:$('password').value})});
- const j=await r.json();
- if(!r.ok){$('login-msg').textContent='بيانات الدخول غير صحيحة.';return}
- token=j.access_token;sessionStorage.setItem('sb_token',token);show();
+ try{
+  const r=await fetch(SB+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({email:$('email').value.trim(),password:$('password').value})});
+  const j=await r.json();
+  if(!r.ok){$('login-msg').textContent='بيانات الدخول غير صحيحة.';return}
+  token=j.access_token;sessionStorage.setItem('sb_token',token);$('login-msg').textContent='';show();
+ }catch(e){$('login-msg').textContent='تعذّر الاتصال، تأكد من الإنترنت وحاول مرة أخرى.'}
 }
 async function load(){
- const r=await fetch(SB+'/rest/v1/submissions?select=*&order=created_at.desc&limit=1000',{headers:{apikey:KEY,Authorization:'Bearer '+token}});
- if(!r.ok){logout();return}
- data=await r.json();render();
+ showLoadMsg('');
+ let r;
+ try{
+  r=await fetch(SB+'/rest/v1/submissions?select=*&order=created_at.desc&limit=1000',{headers:{apikey:KEY,Authorization:'Bearer '+token}});
+ }catch(e){showLoadMsg('تعذّر تحميل النتائج، تأكد من الاتصال ثم اضغط «تحديث».');return}
+ if(r.status===401){logout();return}
+ if(!r.ok){showLoadMsg('تعذّر تحميل النتائج (خطأ '+r.status+'). حاول مرة أخرى بالضغط على «تحديث».');return}
+ try{data=await r.json()}catch(e){showLoadMsg('تعذّر قراءة النتائج. حاول مرة أخرى.');return}
+ if(!Array.isArray(data))data=[];
+ render();
+}
+function wrongCell(d){
+ const a=d.answers||{};
+ const wrong=Array.isArray(a.wrong)?a.wrong:[];
+ const unanswered=Array.isArray(a.unanswered)?a.unanswered:[];
+ const total=Number(d.total);
+ const answered=a.answered==null?null:Number(latinDigits(a.answered));
+ const allAnswered=answered==null?true:answered===total;
+ const parts=[];
+ if(wrong.length)parts.push(esc(wrong.join('، ')));
+ if(unanswered.length)parts.push('لم يُجب: '+esc(unanswered.join('، ')));
+ else if(!allAnswered)parts.push('لم يُجب على '+(Number.isFinite(total-answered)?(total-answered):'')+' من الأسئلة');
+ if(!parts.length&&!wrong.length&&!unanswered.length&&allAnswered)return 'لا أخطاء 🎉';
+ return parts.join('<br>')||'لا أخطاء 🎉';
 }
 function render(){
  const q=$('q').value.trim(),ex=$('exam-filter').value,sc=$('school-filter').value; const schools=[...new Set(data.map(d=>d.answers&&d.answers.school).filter(Boolean))]; const cur=$('school-filter').value; $('school-filter').innerHTML='<option value="">كل المدارس</option>'+schools.map(x=>`<option ${x===cur?'selected':''}>${esc(x)}</option>`).join('');
- const rows=data.filter(d=>(!ex||d.exam===ex)&&(!sc||(d.answers&&d.answers.school)===sc)&&(!q||(d.student_name||'').includes(q)||(d.phone||'').includes(q)||((d.answers&&d.answers.school)||'').includes(q)||((d.answers&&d.answers.class_name)||'').includes(q)));
- $('st-total').textContent=data.length;
- $('st-students').textContent=new Set(data.map(d=>d.phone||d.student_name)).size;
- $('st-avg').textContent=(data.length?Math.round(data.reduce((a,d)=>a+(d.total?d.score/d.total*100:0),0)/data.length):0)+'٪';
+ const qPhone=normPhone(q);
+ const rows=data.filter(d=>(!ex||d.exam===ex)&&(!sc||(d.answers&&d.answers.school)===sc)&&(!q||(d.student_name||'').includes(q)||(d.phone||'').includes(q)||(/\d/.test(qPhone)&&normPhone(d.phone).includes(qPhone.replace(/^0/,'')))||((d.answers&&d.answers.school)||'').includes(q)||((d.answers&&d.answers.class_name)||'').includes(q)));
+ $('st-total').textContent=rows.length;
+ $('st-students').textContent=new Set(rows.map(studentKey)).size;
+ $('st-avg').textContent=(rows.length?Math.round(rows.reduce((a,d)=>{const t=Number(d.total);const sc=Number(d.score);return a+(t&&Number.isFinite(sc)?sc/t*100:0)},0)/rows.length):0)+'٪';
  const today=new Date().toDateString();
- $('st-today').textContent=data.filter(d=>new Date(d.created_at).toDateString()===today).length;
+ $('st-today').textContent=rows.filter(d=>new Date(d.created_at).toDateString()===today).length;
  $('rows').innerHTML=rows.map(d=>{
-  const wrong=(d.answers&&d.answers.wrong&&d.answers.wrong.length)?d.answers.wrong.join('، '):'لا أخطاء 🎉';
-  const phone=(d.phone||'').replace(/\D/g,'');
-  const wa=phone?`<a class="wa" target="_blank" href="https://wa.me/${phone.startsWith('0')?'249'+phone.slice(1):phone}?text=${encodeURIComponent('السلام عليكم '+d.student_name+'، بخصوص نتيجتك في '+d.exam+' ('+d.score+'/'+d.total+')')}">واتساب</a>`:'';
-  return `<tr><td><strong>${esc(d.student_name)}</strong></td><td>${esc(d.answers&&d.answers.school||'—')}${d.answers&&d.answers.class_name?' / '+esc(d.answers.class_name):''}</td><td dir="ltr">${esc(d.phone)}</td><td>${esc(d.exam)}</td><td class="score">${d.score}/${d.total} (${d.total?Math.round(d.score/d.total*100):0}٪)</td><td>${esc(wrong)}</td><td>${new Date(d.created_at).toLocaleString('ar-EG')}</td><td>${wa} <button class="ghost" onclick="del(${d.id})">حذف</button></td></tr>`;
+  const score=Number(d.score)||0,total=Number(d.total)||0;
+  const waNum=waNumber(d.phone);
+  const phoneText=d.phone?latinDigits(d.phone):'غير مكتوب';
+  const wa=waNum?`<a class="wa" target="_blank" rel="noopener" href="https://wa.me/${esc(waNum)}?text=${encodeURIComponent('السلام عليكم '+d.student_name+'، بخصوص نتيجتك في '+d.exam+' ('+score+'/'+total+')')}">واتساب</a>`:'';
+  const when=new Date(d.created_at);
+  return `<tr><td data-label="الطالب"><strong>${esc(d.student_name)}</strong></td><td data-label="المدرسة / الفصل">${esc(d.answers&&d.answers.school||'—')}${d.answers&&d.answers.class_name?' / '+esc(d.answers.class_name):''}</td><td data-label="رقم التواصل" dir="ltr">${esc(phoneText)}</td><td data-label="الباب">${esc(d.exam)}</td><td data-label="الدرجة" class="score">${esc(score)}/${esc(total)} (${total?Math.round(score/total*100):0}٪)</td><td data-label="أسئلة خطأ">${wrongCell(d)}</td><td data-label="التاريخ">${isNaN(when)?'—':esc(when.toLocaleString('ar-EG'))}</td><td data-label="">${wa} <button class="ghost del-btn" data-id="${esc(d.id)}">حذف</button></td></tr>`;
  }).join('');
  $('empty').classList.toggle('hidden',rows.length>0);
 }
-function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-async function del(id){if(!confirm('حذف هذه النتيجة؟'))return;await fetch(SB+'/rest/v1/submissions?id=eq.'+id,{method:'DELETE',headers:{apikey:KEY,Authorization:'Bearer '+token}});load()}
+async function del(id){
+ if(!confirm('حذف هذه النتيجة؟'))return;
+ try{
+  const r=await fetch(SB+'/rest/v1/submissions?id=eq.'+encodeURIComponent(id),{method:'DELETE',headers:{apikey:KEY,Authorization:'Bearer '+token}});
+  if(!r.ok){alert('تعذّر حذف النتيجة. حاول مرة أخرى.');return}
+ }catch(e){alert('تعذّر حذف النتيجة. تأكد من الاتصال وحاول مرة أخرى.');return}
+ load();
+}
 function show(){$('login-box').classList.add('hidden');$('panel').classList.remove('hidden');load()}
-function logout(){token='';sessionStorage.removeItem('sb_token');$('panel').classList.add('hidden');$('login-box').classList.remove('hidden')}
+function logout(){
+ const t=token;
+ token='';sessionStorage.removeItem('sb_token');
+ data=[];$('rows').innerHTML='';showLoadMsg('');
+ $('change-pass').classList.add('hidden');$('pass-msg').textContent='';
+ $('panel').classList.add('hidden');$('login-box').classList.remove('hidden');
+ if(t)fetch(SB+'/auth/v1/logout',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+t}}).catch(()=>{});
+}
 $('login-btn').onclick=login;$('password').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
 $('q').oninput=render;$('exam-filter').onchange=render;$('school-filter').onchange=render;$('refresh').onclick=load;$('logout').onclick=logout;
+$('rows').addEventListener('click',e=>{const b=e.target.closest('.del-btn');if(b)del(b.dataset.id)});
 $('change-pass-btn').onclick=()=>$('change-pass').classList.toggle('hidden');
-$('change-pass').onclick=async()=>{const a=$('new-pass').value,b=$('new-pass2').value;if(a.length<8){$('pass-msg').textContent='كلمة المرور 8 أحرف على الأقل.';return}if(a!==b){$('pass-msg').textContent='الكلمتان غير متطابقتين.';return}$('pass-msg').textContent='جارٍ الحفظ...';const r=await fetch(SB+'/auth/v1/user',{method:'PUT',headers:{apikey:KEY,Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({password:a})});$('pass-msg').textContent=r.ok?'✅ تم تبديل كلمة المرور بنجاح.':'تعذّر التبديل، سجّل الدخول من جديد وحاول.';if(r.ok){$('new-pass').value='';$('new-pass2').value=''}};
+$('save-pass-btn').onclick=async()=>{const a=$('new-pass').value,b=$('new-pass2').value;if(a.length<8){$('pass-msg').textContent='كلمة المرور 8 أحرف على الأقل.';return}if(a!==b){$('pass-msg').textContent='الكلمتان غير متطابقتين.';return}$('pass-msg').textContent='جارٍ الحفظ...';try{const r=await fetch(SB+'/auth/v1/user',{method:'PUT',headers:{apikey:KEY,Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({password:a})});$('pass-msg').textContent=r.ok?'✅ تم تبديل كلمة المرور بنجاح.':'تعذّر التبديل، سجّل الدخول من جديد وحاول.';if(r.ok){$('new-pass').value='';$('new-pass2').value=''}}catch(e){$('pass-msg').textContent='تعذّر التبديل، تأكد من الاتصال وحاول مرة أخرى.'}};
 if(token)show();
 </script></body></html>
